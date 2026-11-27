@@ -1,42 +1,74 @@
+
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
-import { registerschema } from "../components/FormSchema/registerschema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useNavigate, Link } from "react-router-dom";
 
 function Register() {
-    const navigate=useNavigate();
-    const {register, handleSubmit, formState:{errors}}=useForm({
-        resolver: zodResolver(registerschema)
-    })
-    function onSubmit1(data){
-        console.log(data)
-        alert("register success")
-        navigate("/",{
-            state:data
-        })
+
+    const navigate = useNavigate();
+
+    const { register, handleSubmit } = useForm();
+
+    function onSubmit1(data) {
+        console.log(data);
+        alert("Register Success");
+        navigate("/login");
     }
+
     return (
-        <>
-        <form onSubmit={handleSubmit(onSubmit1)}>
-            <label>Name </label>
-            <input placeholder="Enter your name" type="text" {...register("name")} />
-            <p>{errors.name?.message}</p>
+        <div className="flex justify-center items-center min-h-screen">
 
-            <label>Email </label>
-            <input placeholder="Enter your name" type="email" {...register("email")} />
-            <p>{errors.email?.message}</p>
+            <form
+                onSubmit={handleSubmit(onSubmit1)}
+                className="border p-6 rounded-lg w-80"
+            >
 
-            <label>Password </label>
-            <input placeholder="Enter Password"  type="password" {...register("password")} />
-            <p>{errors.password?.message}</p>
+                <h1 className="text-2xl font-bold text-center mb-4">
+                    Register
+                </h1>
 
-            <label>Age </label>
-            <input placeholder="Enter your age"  type="number" {...register("age")} />
-            <p>{errors.age?.message}</p>
+                <label>Name</label>
+                <input
+                    type="text"
+                    placeholder="Enter your name"
+                    {...register("name")}
+                    className="border p-2 m-2 w-full"
+                />
 
-            <button type="submit">Submit</button>
-        </form>
-        </>
+                <label>Email</label>
+                <input
+                    type="email"
+                    placeholder="Enter your email"
+                    {...register("email")}
+                    className="border p-2 m-2 w-full"
+                />
+
+                <label>Password</label>
+                <input
+                    type="password"
+                    placeholder="Enter password"
+                    {...register("password")}
+                    className="border p-2 m-2 w-full"
+                />
+
+                <label>Age</label>
+                <input
+                    type="number"
+                    placeholder="Enter your age"
+                    {...register("age")}
+                    className="border p-2 m-2 w-full"
+                />
+
+                <button
+                    type="submit"
+                    className="bg-blue-500 text-white p-2 w-full mt-3"
+                >
+                    Register
+                </button>
+
+        
+
+            </form>
+        </div>
     );
 }
 
