@@ -1,9 +1,6 @@
-function Clients() {
-  return (
-    <div>
-      <h1>Welcome to Clients </h1>
-      <p>This is the Clients page...</p>
-    </div>
-  )
+function Clients(){
+    return (
+        <h1>Clients</h1>
+    );
 }
 export default Clients

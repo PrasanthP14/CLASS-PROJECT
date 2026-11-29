@@ -1,8 +1,6 @@
-function Calendar() {
-  return (
-    <div>
-      <h1>Welcome to Calendar Page</h1>
-    </div>
-  )
+function Calender(){
+    return (
+        <h1>Calender</h1>
+    );
 }
-export default Calendar
+export default Calender
