@@ -1,4 +1,3 @@
-
 import { useForm } from "react-hook-form";
 import { useNavigate, Link } from "react-router-dom";
 
@@ -8,11 +7,23 @@ function Register() {
 
     const { register, handleSubmit } = useForm();
 
-    function onSubmit1(data) {
-        console.log(data);
-        alert("Register Success");
-        navigate("/login");
-    }
+    const onSubmit1=async(data)=>{
+        console.log(data)
+        try{
+            const response=await API.post("/api/users/register",
+                data
+            )
+            console.log(response)
+            if(response.data.success===true){
+                 alert("register succes")
+        navigate("/")
+
+            }
+        }
+        catch(error){
+            console.log(error);
+        }}
+
 
     return (
         <div className="flex justify-center items-center min-h-screen">
@@ -60,7 +71,7 @@ function Register() {
 
                 <button
                     type="submit"
-                    className="bg-blue-500 text-white p-2 w-full mt-3"
+                    className="bg-white-300 text-blue p-2 w-full mt-3"
                 >
                     Register
                 </button>
