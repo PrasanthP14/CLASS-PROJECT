@@ -71,7 +71,7 @@ function Register() {
 
                 <button
                     type="submit"
-                    className="bg-white-300 text-blue p-2 w-full mt-3"
+                    className="bg-blue-500 text-white p-2 w-full mt-3"
                 >
                     Register
                 </button>
