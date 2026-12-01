@@ -4,10 +4,6 @@ import { useEffect, useState } from "react";
 function Dashboard(){
 const location=useLocation();
 const [userdata,setUserdata]=useState(" ");
-// function displaydata(){
-   // setUserdata(location.state);
-   // console.log(userdata);
-// }
 
 useEffect(()=>{
     setUserdata(location.state);
