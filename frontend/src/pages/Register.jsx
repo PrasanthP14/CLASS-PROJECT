@@ -1,9 +1,8 @@
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import z from "zod";
-import { registerschema } from "../components/formschema/registerschema";
+import { registerschema } from "../component/registerschema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import API from "../components/api";
+import API from "../component/api";
 
 function Register() {
     const navigate=useNavigate();
@@ -11,7 +10,6 @@ function Register() {
         resolver: zodResolver(registerschema)
     });
     
-    //function 
 
     const onSubmit1=async(data)=>{
         console.log(data)
@@ -21,9 +19,8 @@ function Register() {
             );
             console.log("backend response:",response.data);
             if(response.data.success===true){
-                 alert("register succes");
-        navigate("/");
-
+                alert("Registration success");
+                navigate("/login");
             }
         }
         catch(error){
@@ -51,6 +48,7 @@ function Register() {
                     {...register("name")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.name?.message}</p>
 
                 <label>Email</label>
                 <input
@@ -59,6 +57,7 @@ function Register() {
                     {...register("email")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.email?.message}</p>
 
                 <label>Password</label>
                 <input
@@ -67,6 +66,7 @@ function Register() {
                     {...register("password")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.password?.message}</p>
 
                 <label>Age</label>
                 <input
@@ -75,6 +75,7 @@ function Register() {
                     {...register("age")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.age?.message}</p>
 
                 <button
                     type="submit"

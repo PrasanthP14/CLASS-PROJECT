@@ -1,12 +1,22 @@
 const User = require("../models/user")
 const bcrypt=require("bcrypt")
+const jwt = require("jsonwebtoken")
+const dotenv = require("dotenv")
+dotenv.config() 
 
 const registerUser = async(req,res)=>{
     try{
         const {name,email,password,age} =req.body
-     
+
+        if(!name || !email || !password || age === undefined || age === null){
+            return res.status(400).json({
+                success:false,
+                message:"All fields are required"
+            })
+        }
+
         const existinguser=await User.findOne({email})
-     
+        console.log(existinguser)
         if(existinguser){
             return res.status(409).json({
                 success:false,
@@ -14,7 +24,7 @@ const registerUser = async(req,res)=>{
                 data:email
             })
         }
-        const hashedpassword=await bcrypt.hash(password,14);
+        const hashedpassword=await bcrypt.hash(password,10);
 
         const data=new User({
             name,
@@ -23,14 +33,14 @@ const registerUser = async(req,res)=>{
             age
         })
         await data.save()
-        return  res.status(200).json({
+        return res.status(201).json({
             success:true,
             message:"Data stored successfully",
             data:data
         })
 
     }catch(error){
-        if(error.name=="Validation error"){
+        if(error.name==="ValidationError"){
             return res.status(400).json({
                 success:false,
                 message:"Validation error",
@@ -51,15 +61,22 @@ const registerUser = async(req,res)=>{
         })
     }
 }
-const loginuser=async(req,res)=>{
+const loginUser=async(req,res)=>{
     try{
     const {email,password}=req.body;
+
+    if(!email || !password){
+        return res.status(400).json({
+            success:false,
+            message:"Email and password are required"
+        })
+    }
 
     const user=await User.findOne({email})
     if (!user){
         return res.status(400).json({
             success:false,
-            message:"no user id found"
+            message:"No user found"
         })
     }
 
@@ -68,30 +85,53 @@ const loginuser=async(req,res)=>{
     )
     if(!validpassword){
         return res.status(400).json({
-            sucess:false,
+            success:false,
             message:"password is wrong"
 
         });
 }
+const token=jwt.sign({
+    id:user._id,
+    role:"user"
+},
+process.env.JWT_SECRET,{
+    expiresIn:"1d"
+})
+console.log(token)
+
 res.status(200).json({
     success:true,
     message:"Login success",
-    data:{
+    token: token,
+    user:{
         id:user._id,
         name:user.name,
-  
         email:user.email,
         age:user.age
         }
-    });
-    }catch(error){
-        
-        return res.status(500).json({
-            success: false,
-            message: "Login failed",
-            data: error.message
-            
-        });
+    })
+   } catch(error){
+        res.status(500).json({
+            success:false,
+            message: error
+        })
     }
-};
-module.exports={registerUser, loginuser}
+}
+
+const getusers=async(req,res)=>{
+    try{
+        const users=await User.find().select("-password");
+        return res.status(200).json({
+            success:true,
+            message:"Data fetched",
+            data:users
+        })
+    }catch(error){
+        return res.status(500).json({
+            success:false,
+            message:error.message
+        })
+    }
+}
+
+module.exports={registerUser, loginUser, getusers}

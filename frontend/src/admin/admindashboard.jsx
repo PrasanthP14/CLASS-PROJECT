@@ -1,21 +1,24 @@
-import API from "../../components/api";
+import API from "../component/api";
 import { useState,useEffect } from "react";
 function AdminDashboard() {
 
-    const[usedata,setUserdata] = useState([])
+    const [usedata, setUserdata] = useState([])
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState("")
+
     useEffect(() => {
         const getUsers = async () => {
             try {
                 const response = await API.get("/api/users/getusers");
-
-                if (response.data.success === true) {
-                    setUserdata(response.data.data);
+                if (response.data?.success === true) {
+                    setUserdata(Array.isArray(response.data.data) ? response.data.data : []);
                 } else {
-                    console.log(response.data.message);
+                    setError(response.data?.message || "Unable to load users");
                 }
-
             } catch (error) {
-                console.error(error.response?.data || error.message);
+                setError(error.response?.data?.message || error.message || "Unable to load users");
+            } finally {
+                setLoading(false);
             }
         };
 
@@ -25,6 +28,9 @@ function AdminDashboard() {
     return (
     <div>
         <h1>Admin Dashboard</h1>
+
+        {loading && <p>Loading users...</p>}
+        {!loading && error && <p>{error}</p>}
 
         <table>
             <thead>
@@ -38,6 +44,11 @@ function AdminDashboard() {
             </thead>
 
             <tbody>
+                {!loading && !error && usedata.length === 0 && (
+                    <tr>
+                        <td colSpan="5">No users found</td>
+                    </tr>
+                )}
                 {usedata.map((user, index) => (
                     <tr key={user._id}>
                         <td>{index + 1}</td>
