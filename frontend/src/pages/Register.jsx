@@ -1,13 +1,13 @@
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { registerschema } from "../component/registerschema";
+import { Registerschema } from "../Components/Formschema/Registerschema.js";
 import { zodResolver } from "@hookform/resolvers/zod";
-import API from "../component/api";
+import API from "../Components/api.js";
 
 function Register() {
     const navigate=useNavigate();
     const {register, handleSubmit,formState:{errors}}=useForm({
-        resolver: zodResolver(registerschema)
+        resolver: zodResolver(Registerschema)
     });
     
 

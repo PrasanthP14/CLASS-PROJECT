@@ -1,11 +1,13 @@
-import { Outlet } from "react-router-dom";
+function Admin() {
+    return (
+        <div>
+            <h1>Admin Panel</h1>
 
-function AdminLayout() {
-  return (
-    <div>
-      <Outlet />
-    </div>
-  );
+            <h2>Welcome Admin</h2>
+
+            <p>Function Hall Booking Management System</p>
+        </div>
+    );
 }
 
-export default AdminLayout;
+export default Admin;

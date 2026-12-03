@@ -12,7 +12,7 @@
   import AdminDashboard from './admin/admindashboard'
   import AdminSettings from './admin/settings'
   import Userdetails from './admin/userdetails'
-  import adminlayout from './admin/adminlayout'
+  
 
   function App() {
     return (
@@ -30,11 +30,12 @@
           <Route path="/settings" element={<Settings />} />
           <Route path="/team" element={<Team />} />
           <Route path="/register" element={<Register/>}/>
+
           <Route path="/admin" element={<Admin />}>
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="userdetails" element={<Userdetails />} />
-            <Route path ="layout" element={<layout />} />
+            
           </Route>
         
 
