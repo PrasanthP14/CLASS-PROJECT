@@ -73,13 +73,13 @@ function Register() {
                     type="number"
                     placeholder="Enter your age"
                     {...register("age")}
-                    className="border p-2 m-2 w-full"
+                    className="border p-3 m-2 w-full"
                 />
                 <p className="text-red-600">{errors.age?.message}</p>
 
                 <button
                     type="submit"
-                    className="bg-blue-500 text-white p-2 w-full mt-3"
+                    className="bg-blue-600 text-white p-2 w-full mt-3"
                 >
                     Register
                 </button>
