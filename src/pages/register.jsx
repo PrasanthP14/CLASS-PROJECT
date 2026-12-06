@@ -1,17 +1,32 @@
-
 import { useForm } from "react-hook-form";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { Registerschema } from "../Components/Formschema/Registerschema.js";
+import { zodResolver } from "@hookform/resolvers/zod";
+import API from "../Components/api.js";
 
 function Register() {
+    const navigate=useNavigate();
+    const {register, handleSubmit,formState:{errors}}=useForm({
+        resolver: zodResolver(Registerschema)
+    });
+    
 
-    const navigate = useNavigate();
-
-    const { register, handleSubmit } = useForm();
-
-    function onSubmit1(data) {
-        console.log(data);
-        alert("Register Success");
-        navigate("/login");
+    const onSubmit1=async(data)=>{
+        console.log(data)
+        try{
+            const response=await API.post("/api/users/register",
+                data
+            );
+            console.log("backend response:",response.data);
+            if(response.data.success===true){
+                alert("Registration success");
+                navigate("/login");
+            }
+        }
+        catch(error){
+            console.log(error);
+            alert(error.response?.data?.message || "Register failed");
+        }
     }
 
     return (
@@ -33,6 +48,7 @@ function Register() {
                     {...register("name")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.name?.message}</p>
 
                 <label>Email</label>
                 <input
@@ -41,6 +57,7 @@ function Register() {
                     {...register("email")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.email?.message}</p>
 
                 <label>Password</label>
                 <input
@@ -49,6 +66,7 @@ function Register() {
                     {...register("password")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.password?.message}</p>
 
                 <label>Age</label>
                 <input
@@ -57,6 +75,7 @@ function Register() {
                     {...register("age")}
                     className="border p-2 m-2 w-full"
                 />
+                <p className="text-red-600">{errors.age?.message}</p>
 
                 <button
                     type="submit"

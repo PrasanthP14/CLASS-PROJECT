@@ -1,14 +1,13 @@
-
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import API from '../Components/api.js'
+import { jwtDecode } from "jwt-decode";
 
 function Login() {
 
     const navigate = useNavigate();
-    const location = useLocation();
-
     const [logindata, setFormdata] = useState({
-        username: "",
+        email: "",
         password: ""
     })
 
@@ -19,20 +18,20 @@ function Login() {
         })
     }
 
-    const handlesubmit = (event) => {
+    const handlesubmit = async (event) => {
         event.preventDefault()
-
-        const registerdata = location.state
-
-        if (registerdata && logindata.username == registerdata.name &&
-            logindata.password == registerdata.password) {
-
-            navigate("./dashboard", {
-                state: logindata
-            })
-
-        } else {
-            alert("Invalid Credentials")
+        try {
+            const response = await API.post("/api/users/login", logindata)
+            if (response.data.success === true) {
+                localStorage.setItem("token", response.data.token)
+                const decode = jwtDecode(response.data.token)
+                
+                alert("Login success")
+                navigate("/admin/dashboard")
+                navigate("/dashboard", { state: response.data.user })
+            }
+        } catch (error) {
+            alert(error.response?.data?.message || "Login failed")
         }
     }
 
@@ -48,9 +47,9 @@ function Login() {
                 <form onSubmit={handlesubmit}>
 
                     <input
-                        type="text"
-                        placeholder="Enter username"
-                        name="username"
+                        type="email"
+                        placeholder="Enter email"
+                        name="email"
                         onChange={handleChange}
                         className="w-full border p-2 rounded mb-4"
                     />
