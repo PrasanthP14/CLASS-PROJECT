@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Logs
 logs
 *.log
@@ -22,3 +23,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+=======
+node_modules/
+dist/
+dist-ssr/
+*.log
+>>>>>>> 991495bcde50f9a11ce5c6d1b6a376ebc9883b2f
