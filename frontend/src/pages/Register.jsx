@@ -66,7 +66,7 @@ function Register() {
                     {...register("password")}
                     className="border p-2 m-2 w-full"
                 />
-                <p className="text-red-600">{errors.password?.message}</p>
+                <p className="text-yellow-600">{errors.password?.message}</p>
 
                 <label>Age</label>
                 <input
@@ -79,7 +79,7 @@ function Register() {
 
                 <button
                     type="submit"
-                    className="bg-blue-500 text-white p-2 w-full mt-3"
+                    className="bg-blue-600 text-blue p-2 w-full mt-3"
                 >
                     Register
                 </button>
