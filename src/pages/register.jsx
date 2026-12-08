@@ -57,7 +57,7 @@ function Register() {
                     {...register("email")}
                     className="border p-2 m-2 w-full"
                 />
-                <p className="text-red-600">{errors.email?.message}</p>
+                <p className="text-orange-600">{errors.email?.message}</p>
 
                 <label>Password</label>
                 <input
@@ -79,7 +79,7 @@ function Register() {
 
                 <button
                     type="submit"
-                    className="bg-blue-500 text-blue p-2 w-full mt-3"
+                    className="bg-blue-600 text-blue p-2 w-full mt-3"
                 >
                     Register
                 </button>
