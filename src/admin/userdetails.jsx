@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import API from "../Components/api";
 import { useState } from "react";
-function UserDetails() {const [userdata, setUserdata] = useState([]);
+function UserDetails() {
+  const [userdata, setUserdata] = useState([]);
       useEffect( () => {
         const getdata = async()=>{
             try {
