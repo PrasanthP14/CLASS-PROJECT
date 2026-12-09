@@ -79,11 +79,7 @@ function Register() {
 
                 <button
                     type="submit"
-<<<<<<< HEAD:frontend/src/pages/Register.jsx
-                    className="bg-blue-600 text-blue p-2 w-full mt-3"
-=======
                     className="bg-blue-500 text-blue p-2 w-full mt-3"
->>>>>>> 4d36a141b7e2538437db6339b7461291d7ea1ddb:src/pages/register.jsx
                 >
                     Register
                 </button>

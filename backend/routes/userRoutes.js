@@ -1,37 +1,55 @@
-const express = require("express")
+
+const express = require("express");
 const router = express.Router();
 
-const {getusers, getuserbyId, updateuserprofile, uploadProfilePhoto, getProfilePhoto} = require("../controller/userController");
+const {
+    getusers,
+    getuserbyId,
+    updateuserprofile,
+    uploadProfilePhoto,
+    getProfilePhoto
+} = require("../controller/userController");
+
 const authmiddleware = require("../middleware/authmiddleware");
 const authorizedrole = require("../middleware/rolemiddleware");
 const upload = require("../middleware/uploadmiddleware");
 
-router.get("/getusers",
+// Get all users - Admin only
+router.get(
+    "/getusers",
     authmiddleware,
     authorizedrole("admin"),
     getusers
-)
+);
 
-router.get("/getuserbyid",
+// Get user by ID - Login required
+router.get(
+    "/getuserbyid",
     authmiddleware,
     getuserbyId
-)
+);
 
-router.patch("/updateuser",authmiddleware,authorizedrole("admin"),updateuserprofile)
+// Update user profile - Admin only
+router.patch(
+    "/updateuser",
+    authmiddleware,
+    authorizedrole("admin"),
+    updateuserprofile
+);
 
+// Upload profile photo
 router.post(
-  "/upload-profile-photo",
-  authmiddleware,
-  upload.single("profilePhoto"),
-  uploadProfilePhoto
+    "/upload-profile-photo",
+    authmiddleware,
+    upload.single("profilePhoto"),
+    uploadProfilePhoto
 );
 
-
+// Get profile photo
 router.get(
-  "/get-profile-photo",
-  authmiddleware,
-  getProfilePhoto
+    "/get-profile-photo",
+    authmiddleware,
+    getProfilePhoto
 );
 
-
-module.exports = router
+module.exports = router;

@@ -4,16 +4,16 @@ const jwt = require("jsonwebtoken")
 const dotenv = require("dotenv")
 dotenv.config()
 
-const registerUser = async(req, res) =>{
+const registerUser = async(req, res, next) =>{
     try{
         const { name, email, password, age} = req.body
 
-        // if(!name || !email || !password || !age){
-        //     return res.status(400).json({
-        //         success: false,
-        //         message: "all fields are required"
-        //     })
-        // }
+         if(!name || !email || !password || !age){
+           return res.status(400).json({
+            success: false,
+                message: "all fields are required"
+           })
+     }
 
         const existinguser = await User.findOne({email})
         console.log(existinguser)
@@ -36,15 +36,20 @@ const registerUser = async(req, res) =>{
         await data.save()
         console.log("after save")
 
-        res.status(200).json({
-            success: true,
-            message: "Data stored successfully",
-            data: data
-        })
+        res.status(201).json({
+    success: true,
+    message: "Data stored successfully",
+    data: {
+        id: data._id,
+        name: data.name,
+        email: data.email,
+        age: data.age
+    }
+});
 
     }catch(error){
 
-        if(error.message === "validationError"){
+        if(error.name === "ValidationError"){
             return res.status(400).json({
                 success: false,
                 message: error.message
@@ -63,7 +68,7 @@ const registerUser = async(req, res) =>{
 }
 
 
-const loginUser = async(req,res) => {
+const loginUser = async(req,res,next) => {
     try{
         const {email, password} = req.body;
     const user = await User.findOne({email})
