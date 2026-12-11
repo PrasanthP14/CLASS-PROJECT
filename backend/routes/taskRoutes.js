@@ -17,7 +17,7 @@ const {
 router.use(authmiddleware);
 router.get("/stats", getTaskStats);
 router.get("/", getTasks);
-router.post("/", authorizedrole("admin"), createTask);
+router.post("/", createTask);
 router.get("/:id/comments", getTaskComments);
 router.post("/:id/comments", addTaskComment);
 router.get("/:id/activity", getTaskActivity);

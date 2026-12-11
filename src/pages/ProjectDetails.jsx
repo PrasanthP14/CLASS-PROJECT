@@ -12,6 +12,11 @@ function ProjectDetails() {
   const { user } = useAuth();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
+  const [comments, setComments] = useState([]);
+  const [comment, setComment] = useState("");
+  const [taskForm, setTaskForm] = useState({ title: "", description: "", assignee: "", startDate: "", dueDate: "", priority: "Medium", status: "Todo" });
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [savingTask, setSavingTask] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -24,6 +29,13 @@ function ProjectDetails() {
       .then(([projectResponse, taskResponse]) => {
         setProject(projectResponse.data.data);
         setTasks(taskResponse.data.data);
+        if (projectResponse.data.data.team) {
+          API.get(`/api/teams/projects/${id}/discussion`, { ...authConfig(), signal: controller.signal })
+            .then(response => setComments(response.data.data))
+            .catch(requestError => {
+              if (requestError.code !== "ERR_CANCELED") setError(requestError.response?.data?.message || "Unable to load project discussion.");
+            });
+        }
       })
       .catch(requestError => {
         if (requestError.code !== "ERR_CANCELED") {
@@ -44,12 +56,43 @@ function ProjectDetails() {
     }
   };
 
+  const createTask = async event => {
+    event.preventDefault();
+    setError("");
+    setSavingTask(true);
+    try {
+      await API.post("/api/tasks", { ...taskForm, project: id }, authConfig());
+      const response = await API.get("/api/tasks", { ...authConfig(), params: { project: id, sort: "asc" } });
+      setTasks(response.data.data);
+      setTaskForm({ title: "", description: "", assignee: "", startDate: "", dueDate: "", priority: "Medium", status: "Todo" });
+      setShowTaskForm(false);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to create task.");
+    } finally {
+      setSavingTask(false);
+    }
+  };
+
+  const postComment = async event => {
+    event.preventDefault();
+    if (!comment.trim()) return;
+    setError("");
+    try {
+      const response = await API.post(`/api/teams/projects/${id}/discussion`, { message: comment }, authConfig());
+      setComments(current => [...current, response.data.data]);
+      setComment("");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to post to the project discussion.");
+    }
+  };
+
   if (loading) return <p className="py-12 text-center text-slate-500">Loading project...</p>;
   if (error && !project) return <div role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}<Link to="/projects" className="ml-3 font-semibold underline">Back to projects</Link></div>;
   if (!project) return null;
 
   const progress = project.progress?.percentage || 0;
-  const canManage = String(project.createdBy) === String(user?._id);
+  const canEditProject = user?.role === "admin" || String(project.createdBy) === String(user?._id);
+  const canManageTasks = canEditProject || String(project.manager?._id) === String(user?._id);
   return (
     <main className="mx-auto max-w-6xl">
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
@@ -57,7 +100,8 @@ function ProjectDetails() {
       <div className="mb-6 mt-4 flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">{project.projectId}</p><h1 className="mt-1 text-3xl font-bold text-slate-900">{project.name}</h1><p className="mt-2 max-w-3xl text-slate-600">{project.description || "No project description."}</p></div>
         <div className="flex gap-2">
-          {canManage && <><button type="button" onClick={() => navigate("/projects", { state: { editProjectId: project._id } })} className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold">Edit Project</button><button type="button" onClick={deleteProject} className="rounded-lg border border-red-200 px-4 py-2.5 font-semibold text-red-700">Delete</button></>}
+          {canEditProject && <><button type="button" onClick={() => navigate("/projects", { state: { editProjectId: project._id } })} className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold">Edit Project</button><button type="button" onClick={deleteProject} className="rounded-lg border border-red-200 px-4 py-2.5 font-semibold text-red-700">Delete</button></>}
+          {canManageTasks && <button type="button" onClick={() => setShowTaskForm(value => !value)} className="rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white">{showTaskForm ? "Close task form" : "+ Create task"}</button>}
         </div>
       </div>
 
@@ -102,6 +146,28 @@ function ProjectDetails() {
           </table>
         </div> : <p className="py-6 text-center text-slate-500">No tasks are linked to this project yet.</p>}
       </section>
+
+      {showTaskForm && canManageTasks && <form onSubmit={createTask} className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-bold">Create and assign a task</h2>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskTitle">Task title *</label><input id="detailTaskTitle" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxLength={120} value={taskForm.title} onChange={event => setTaskForm(current => ({ ...current, title: event.target.value }))} required /></div>
+          <div><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskAssignee">Assign to *</label><select id="detailTaskAssignee" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={taskForm.assignee} onChange={event => setTaskForm(current => ({ ...current, assignee: event.target.value }))} required><option value="">Select a project member</option>{project.teamMembers.map(member => <option key={member._id} value={member._id}>{member.name} · {member.designation || "Member"}</option>)}</select></div>
+          <div><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskPriority">Priority</label><select id="detailTaskPriority" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={taskForm.priority} onChange={event => setTaskForm(current => ({ ...current, priority: event.target.value }))}>{["Low", "Medium", "High"].map(value => <option key={value}>{value}</option>)}</select></div>
+          <div><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskStart">Start date</label><input id="detailTaskStart" type="date" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={taskForm.startDate} onChange={event => setTaskForm(current => ({ ...current, startDate: event.target.value }))} /></div>
+          <div><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskDue">Due date *</label><input id="detailTaskDue" type="date" min={taskForm.startDate || undefined} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={taskForm.dueDate} onChange={event => setTaskForm(current => ({ ...current, dueDate: event.target.value }))} required /></div>
+          <div><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskStatus">Status</label><select id="detailTaskStatus" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={taskForm.status} onChange={event => setTaskForm(current => ({ ...current, status: event.target.value }))}>{["Todo", "In Progress", "Review", "Completed"].map(value => <option key={value}>{value}</option>)}</select></div>
+          <div className="md:col-span-2 lg:col-span-3"><label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="detailTaskDescription">Description</label><textarea id="detailTaskDescription" rows="2" maxLength={1000} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={taskForm.description} onChange={event => setTaskForm(current => ({ ...current, description: event.target.value }))} /></div>
+        </div>
+        <button disabled={savingTask} type="submit" className="mt-4 rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{savingTask ? "Creating..." : "Create task"}</button>
+      </form>}
+
+      {project.team && <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-bold">Project discussion</h2>
+        <div className="mb-4 max-h-72 space-y-3 overflow-y-auto">
+          {comments.length ? comments.map(item => <article key={item._id} className="rounded-lg bg-slate-50 p-3"><p className="text-sm">{item.message}</p><p className="mt-1 text-xs text-slate-500">{item.user?.name} · {new Date(item.createdAt).toLocaleString()}</p></article>) : <p className="text-sm text-slate-500">No discussion messages yet.</p>}
+        </div>
+        <form onSubmit={postComment} className="flex flex-col gap-2 sm:flex-row"><input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={comment} onChange={event => setComment(event.target.value)} maxLength={1000} placeholder="Write a project update..." required /><button type="submit" className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Post update</button></form>
+      </section>}
     </main>
   );
 }

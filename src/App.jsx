@@ -15,6 +15,8 @@
   import Notifications from "./pages/notifications";
   import Reports from "./pages/reports";
   import Settings from "./pages/settings";
+  import Teams from "./pages/Teams";
+  import TeamDetails from "./pages/TeamDetails";
 
   function DashboardHome() {
     const { user } = useAuth();
@@ -32,6 +34,8 @@
             <Route path="/dashboard" element={<DashboardHome />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:id" element={<ProjectDetails />} />
+            <Route path="/teams" element={<Teams />} />
+            <Route path="/teams/:id" element={<TeamDetails />} />
             <Route path="/project" element={<Navigate to="/projects" replace />} />
             <Route path="/my-task" element={<MyTask />} />
             <Route path="/notifications" element={<Notifications />} />

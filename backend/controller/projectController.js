@@ -4,6 +4,7 @@ const Task = require("../models/task");
 const TeamMember = require("../models/teamMember");
 const TaskActivity = require("../models/taskActivity");
 const Notification = require("../models/notification");
+const Team = require("../models/team");
 
 const projectScope = user => user.role === "admin"
   ? {}
@@ -13,9 +14,11 @@ const resolveTeamIds = async (ids, ownerId) => {
   if (!Array.isArray(ids)) return null;
   const uniqueIds = [...new Set((ids || []).map(String))];
   if (uniqueIds.some(id => !mongoose.isValidObjectId(id))) return null;
-  const members = await TeamMember.find({ user: { $in: uniqueIds }, teamOwner: ownerId }).select("user");
-  if (members.length !== uniqueIds.length) return null;
-  return members.map(member => member.user);
+  const members = await TeamMember.find({ user: { $in: uniqueIds }, teamOwner: ownerId })
+    .populate({ path: "user", match: { isActive: true, role: "user" }, select: "_id" });
+  const activeIds = members.filter(member => member.user).map(member => String(member.user._id));
+  if (activeIds.length !== uniqueIds.length) return null;
+  return activeIds;
 };
 
 const projectProgress = async project => {
@@ -38,6 +41,7 @@ const getProjects = async (req, res, next) => {
       : projectScope(req.user);
     const projects = await Project.find(filter)
       .populate("manager", "name email")
+      .populate("team", "name logo leader")
       .populate("teamMembers", "name email designation availability")
       .sort({ updatedAt: -1 });
     const data = await Promise.all(projects.map(serializeProject));
@@ -54,6 +58,7 @@ const getProject = async (req, res, next) => {
     }
     const project = await Project.findOne({ ...projectScope(req.user), _id: req.params.id })
       .populate("manager", "name email")
+      .populate("team", "name logo leader")
       .populate("teamMembers", "name email designation availability");
     if (!project) return res.status(404).json({ success: false, message: "Project not found" });
     res.status(200).json({ success: true, data: await serializeProject(project) });
@@ -69,6 +74,7 @@ const createProject = async (req, res, next) => {
       description = "",
       manager,
       projectManager,
+      team: teamId,
       teamMembers = [],
       startDate,
       endDate,
@@ -86,7 +92,19 @@ const createProject = async (req, res, next) => {
     const isAdmin = req.user.role === "admin";
     let team;
     if (isAdmin) {
-      team = await resolveTeamIds(teamMembers, req.user.id);
+      let selectedMembers = teamMembers;
+      let selectedTeam = null;
+      if (teamId !== undefined) {
+        if (!mongoose.isValidObjectId(teamId)) return res.status(400).json({ success: false, message: "Invalid team" });
+        selectedTeam = await Team.findOne({ _id: teamId, owner: req.user.id });
+        if (!selectedTeam) return res.status(400).json({ success: false, message: "Select a team you manage" });
+        if (!Array.isArray(teamMembers) || !teamMembers.length) {
+          selectedMembers = selectedTeam.members.map(member => String(member.user));
+        } else if (teamMembers.some(id => !selectedTeam.members.some(member => String(member.user) === String(id)))) {
+          return res.status(400).json({ success: false, message: "Project members must belong to the selected team" });
+        }
+      }
+      team = await resolveTeamIds(selectedMembers, req.user.id);
       if (!team) return res.status(400).json({ success: false, message: "Select team members from your team" });
     } else {
       if (!Array.isArray(teamMembers)) {
@@ -103,7 +121,7 @@ const createProject = async (req, res, next) => {
       return res.status(403).json({ success: false, message: "You can only manage your own project" });
     }
     const managerId = isAdmin
-      ? requestedManager || (team[0] ? String(team[0]) : String(req.user.id))
+      ? requestedManager || (teamId ? String((await Team.findById(teamId)).leader) : (team[0] ? String(team[0]) : String(req.user.id)))
       : String(req.user.id);
     if (!mongoose.isValidObjectId(managerId)) {
       return res.status(400).json({ success: false, message: "Invalid project manager" });
@@ -115,6 +133,7 @@ const createProject = async (req, res, next) => {
       name,
       description,
       manager: managerId,
+      team: teamId || null,
       teamMembers: team,
       startDate,
       endDate: projectEndDate,
@@ -157,6 +176,7 @@ const updateProject = async (req, res, next) => {
       description,
       manager,
       projectManager,
+      team: teamId,
       teamMembers,
       startDate,
       endDate,
@@ -166,10 +186,32 @@ const updateProject = async (req, res, next) => {
     } = req.body || {};
     const originalTeam = project.teamMembers.map(id => String(id));
     let updatedTeam = project.teamMembers;
+    let updatedTeamId = project.team;
+    let selectedTeam = project.team
+      ? await Team.findOne({ _id: project.team, owner: project.createdBy })
+      : null;
+    if (teamId !== undefined) {
+      if (teamId && !mongoose.isValidObjectId(teamId)) {
+        return res.status(400).json({ success: false, message: "Invalid team" });
+      }
+      selectedTeam = teamId ? await Team.findOne({ _id: teamId, owner: project.createdBy }) : null;
+      if (teamId && !selectedTeam) {
+        return res.status(400).json({ success: false, message: "Select a team you manage" });
+      }
+      updatedTeamId = selectedTeam?._id || null;
+      if (teamMembers === undefined && selectedTeam) {
+        updatedTeam = selectedTeam.members.map(member => member.user);
+      } else if (teamMembers === undefined && !selectedTeam) {
+        updatedTeam = [];
+      }
+    }
     if (teamMembers !== undefined) {
       if (isAdmin) {
         updatedTeam = await resolveTeamIds(teamMembers, project.createdBy);
         if (!updatedTeam) return res.status(400).json({ success: false, message: "Select team members from this project team" });
+        if (selectedTeam && updatedTeam.some(id => !selectedTeam.members.some(member => String(member.user) === String(id)))) {
+          return res.status(400).json({ success: false, message: "Project members must belong to the selected team" });
+        }
       } else {
         if (!Array.isArray(teamMembers)) {
           return res.status(400).json({ success: false, message: "Team members must be a list" });
@@ -213,6 +255,7 @@ const updateProject = async (req, res, next) => {
     if (name !== undefined) project.name = name;
     if (description !== undefined) project.description = description;
     project.manager = updatedManager;
+    project.team = updatedTeamId;
     project.teamMembers = updatedTeam;
     project.startDate = nextStartDate;
     project.endDate = nextEndDate;
@@ -251,6 +294,7 @@ const updateProject = async (req, res, next) => {
     }));
     const populated = await Project.findById(project._id)
       .populate("manager", "name email")
+      .populate("team", "name logo leader")
       .populate("teamMembers", "name email designation availability");
     res.status(200).json({ success: true, message: "Project updated successfully", data: await serializeProject(populated) });
   } catch (error) {

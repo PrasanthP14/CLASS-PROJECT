@@ -4,11 +4,11 @@ import API from "../Components/api";
 import { useAuth } from "../Components/useAuth";
 
 const authConfig = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
-const statuses = ["Pending", "In Progress", "Review", "Completed"];
+const statuses = ["Todo", "Pending", "In Progress", "Review", "Completed"];
 const priorities = ["Low", "Medium", "High"];
 const field = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const label = "mb-1 block text-sm font-medium text-slate-700";
-const emptyForm = { title: "", project: "", description: "", assignee: "", startDate: "", dueDate: "", priority: "Medium", status: "Pending" };
+const emptyForm = { title: "", project: "", description: "", assignee: "", startDate: "", dueDate: "", priority: "Medium", status: "Todo" };
 const formatDate = value => value ? new Date(value).toLocaleDateString() : "—";
 
 function MyTask() {

@@ -152,7 +152,7 @@ function Team() {
                       <td className="px-3 py-3">
                         <p className="font-semibold">{member.taskCount}</p>
                         <p className="mt-1 text-xs text-slate-500">
-                          {["Pending", "In Progress", "Review", "Completed"]
+                          {["Todo", "Pending", "In Progress", "Review", "Completed"]
                             .filter(status => member.taskStatusCounts?.[status])
                             .map(status => `${status}: ${member.taskStatusCounts[status]}`)
                             .join(" · ") || "No assigned tasks"}

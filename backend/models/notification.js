@@ -6,7 +6,7 @@ const notificationSchema = new mongoose.Schema({
   project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
   type: {
     type: String,
-    enum: ["project-assigned", "project-updated", "task-assigned", "status-changed", "task-updated", "deadline-approaching", "task-overdue"],
+    enum: ["project-assigned", "project-updated", "task-assigned", "status-changed", "task-updated", "deadline-approaching", "task-overdue", "team-assigned", "team-announcement"],
     required: true
   },
   message: { type: String, required: true, trim: true, maxlength: 300 },

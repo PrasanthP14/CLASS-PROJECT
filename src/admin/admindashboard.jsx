@@ -53,6 +53,7 @@ function AdminDashboard() {
           <p className="mt-1 text-slate-500">A live overview of projects, tasks, and team workload.</p>
         </div>
         <div className="flex gap-2">
+          <Link to="/teams" className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold">Create Team</Link>
           <Link to="/projects" state={{ showCreateProject: true }} className="rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white">Add New Project</Link>
           <Link to="/my-task" className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold">Assign Task</Link>
         </div>

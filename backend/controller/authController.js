@@ -42,8 +42,7 @@ const registerUser = async(req, res, next) =>{
         if(existinguser){
             return res.status(409).json({
                 success: false,
-                message: "user already exists",
-                data: normalizedEmail
+                message: "An account with this email already exists."
             })
         }
 
@@ -80,7 +79,7 @@ const registerUser = async(req, res, next) =>{
         if(error.code === 11000){
             return res.status(409).json({
                 success: false,
-                message: "Email already exists"
+                message: "An account with this email already exists."
             })
         }
 
@@ -91,11 +90,12 @@ const registerUser = async(req, res, next) =>{
 
 const loginUser = async(req,res,next) => {
     try{
-        const { email, password, requestedRole, adminKey } = req.body || {};
+        const { email, password, loginType, requestedRole, adminKey } = req.body || {};
+        const selectedLoginType = loginType ?? requestedRole ?? "user";
         if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
             return res.status(400).json({ success: false, message: "Email and password are required" })
         }
-        if (requestedRole !== undefined && !["admin", "user"].includes(requestedRole)) {
+        if (!["admin", "user"].includes(selectedLoginType)) {
             return res.status(400).json({ success: false, message: "Select a valid account type" })
         }
         if (!process.env.JWT_SECRET) {
@@ -104,83 +104,75 @@ const loginUser = async(req,res,next) => {
                 message: "Authentication is not configured. Set JWT_SECRET in backend/.env and restart the backend."
             })
         }
-        if (requestedRole === "admin" && !process.env.ADMIN_KEY) {
-            return res.status(503).json({
+        if (selectedLoginType === "admin") {
+            if (typeof adminKey !== "string" || !adminKey.trim()) {
+                return res.status(400).json({ success: false, message: "Please enter Admin Special Key." })
+            }
+            if (!process.env.ADMIN_KEY) {
+                return res.status(503).json({
+                    success: false,
+                    message: "Admin login is not configured. Set ADMIN_KEY in backend/.env and restart the backend."
+                })
+            }
+            if (!adminKeyMatches(adminKey, process.env.ADMIN_KEY)) {
+                return res.status(401).json({ success: false, message: "Invalid Admin Special Key." })
+            }
+        }
+
+        const user = await User.findOne({ email: email.trim().toLowerCase() })
+        if(!user){
+            return res.status(401).json({
                 success: false,
-                message: "Admin login is not configured. Set ADMIN_KEY in backend/.env and restart the backend."
+                message: "Invalid email or password"
             })
         }
-        if (requestedRole === "admin" && (typeof adminKey !== "string" || !adminKey)) {
-            return res.status(400).json({ success: false, message: "Admin Key is required for Admin Login" })
-        }
-    const user = await User.findOne({ email: email.trim().toLowerCase() })
-    if(!user){
-        return res.status(401).json({
-            success: false,
-            message: "Invalid email or password"
-        })
-    }
 
-    const validpassword = await bcrypt.compare(
-        password, user.password
-    )
-
-    if(!validpassword){
-        return res.status(401).json({
-            success: false,
-            message: "Invalid email or password"
-        })
-    }
-    if (!user.isActive) {
-        return res.status(403).json({ success: false, message: "This account has been deactivated" })
-    }
-    if (!["admin", "user"].includes(user.role)) {
-        return res.status(403).json({
-            success: false,
-            message: "This account has an unsupported stored role. A trusted operator must correct it."
-        })
-    }
-    if (requestedRole && user.role !== requestedRole) {
-        const message = requestedRole === "admin" && user.role === "user"
-            ? "This account is registered as a User. A trusted operator must provision an Admin account."
-            : "This account does not have the selected role"
-        return res.status(403).json({ success: false, message })
-    }
-    if (user.role === "admin") {
-        if (!process.env.ADMIN_KEY) {
-            return res.status(503).json({
+        const validpassword = await bcrypt.compare(password, user.password)
+        if(!validpassword){
+            return res.status(401).json({
                 success: false,
-                message: "Admin login is not configured. Set ADMIN_KEY in backend/.env and restart the backend."
+                message: "Invalid email or password"
             })
         }
-        if (!adminKey) {
-            return res.status(400).json({ success: false, message: "Admin Key is required for Admin Login" })
+        if (!user.isActive) {
+            return res.status(403).json({ success: false, message: "This account has been deactivated" })
         }
-        if (!adminKeyMatches(adminKey, process.env.ADMIN_KEY)) {
-            return res.status(401).json({ success: false, message: "Invalid Admin Key" })
+        if (!["admin", "user"].includes(user.role)) {
+            return res.status(403).json({
+                success: false,
+                message: "This account has an unsupported stored role. A trusted operator must correct it."
+            })
         }
-    }
-    const token = jwt.sign(
-        {
-            id: user._id,
-            role: user.role
-        },
-        process.env.JWT_SECRET,{
-            expiresIn: "1d"
+        if (selectedLoginType === "admin" && user.role !== "admin") {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to access Admin Login."
+            })
         }
-    )
-    res.status(200).json({
-        success: true,
-        message: "login success",
-        token: token,
-        user: {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            age: user.age,
-            role: user.role
+        if (selectedLoginType === "user" && user.role !== "user") {
+            return res.status(403).json({ success: false, message: "This account does not have the selected role" })
         }
-    })
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            process.env.JWT_SECRET,{
+                expiresIn: "1d"
+            }
+        )
+        res.status(200).json({
+            success: true,
+            message: "login success",
+            token: token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                age: user.age,
+                role: user.role
+            }
+        })
     } catch(error){
         next(error)
     }

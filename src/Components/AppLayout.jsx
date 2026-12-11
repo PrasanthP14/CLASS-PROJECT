@@ -16,6 +16,7 @@ function AppLayout() {
         ["Projects", "/projects"],
         ["My Tasks", "/my-task"],
         ["Team Management", "/team"],
+        ["My Teams", "/teams"],
         ["Notifications", "/notifications"],
         ["Users", "/admin/users"],
         ["Reports", "/reports"],
@@ -24,6 +25,7 @@ function AppLayout() {
     : [
         ["Dashboard", "/dashboard"],
         ["My Projects", "/projects"],
+        ["My Teams", "/teams"],
         ["My Tasks", "/my-task"],
         ["Notifications", "/notifications"],
         ["Profile", "/settings"]

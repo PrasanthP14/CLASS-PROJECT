@@ -41,7 +41,7 @@ const getDashboardSummary = async (req, res, next) => {
       Project.countDocuments({ ...projectFilter, status: { $in: ["Active", "In Progress"] } }),
       Project.countDocuments({ ...projectFilter, status: "Completed" }),
       Task.countDocuments(taskFilter),
-      Task.countDocuments({ ...taskFilter, status: "Pending", dueDate: { $gte: cutoff } }),
+      Task.countDocuments({ ...taskFilter, status: { $in: ["Pending", "Todo"] }, dueDate: { $gte: cutoff } }),
       Task.countDocuments({ ...taskFilter, status: "In Progress", dueDate: { $gte: cutoff } }),
       Task.countDocuments({ ...taskFilter, status: "Review", dueDate: { $gte: cutoff } }),
       Task.countDocuments({ ...taskFilter, status: "Completed" }),

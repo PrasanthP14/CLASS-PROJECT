@@ -4,11 +4,14 @@ const User = require("../models/user");
 const TeamMember = require("../models/teamMember");
 const Project = require("../models/project");
 const Task = require("../models/task");
+const { GetObjectCommand } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
+const s3 = require("../config/s3");
 
 const getTeamMembers = async (req, res, next) => {
   try {
     const members = await TeamMember.find({ teamOwner: req.user.id })
-      .populate("user", "name email role isActive designation department contactNumber availability")
+      .populate("user", "name email role isActive designation department contactNumber availability profilePhotoKey")
       .sort({ createdAt: -1 });
     const userIds = members.map(member => member.user?._id).filter(Boolean);
     const [tasks, projects] = await Promise.all([
@@ -32,14 +35,25 @@ const getTeamMembers = async (req, res, next) => {
       taskCounts.set(userId, counts);
     }
     const projectCounts = new Map(projects.map(row => [String(row._id), row.count]));
-    res.status(200).json({
-      success: true,
-      data: members.filter(member => member.user).map(member => ({
+    const data = await Promise.all(members.filter(member => member.user).map(async member => {
+      const result = {
         ...member.toObject(),
         taskCount: taskCounts.get(String(member.user._id))?.total || 0,
         taskStatusCounts: taskCounts.get(String(member.user._id))?.statuses || {},
         projectCount: projectCounts.get(String(member.user._id)) || 0
-      }))
+      };
+      if (result.user.profilePhotoKey) {
+        result.user.avatarUrl = await getSignedUrl(s3, new GetObjectCommand({
+          Bucket: process.env.AWS_S3_BUCKET_NAME,
+          Key: result.user.profilePhotoKey
+        }), { expiresIn: 3600 });
+      }
+      delete result.user.profilePhotoKey;
+      return result;
+    }));
+    res.status(200).json({
+      success: true,
+      data
     });
   } catch (error) {
     next(error);

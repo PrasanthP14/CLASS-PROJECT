@@ -11,10 +11,11 @@ const taskSchema = new mongoose.Schema({
   startDate: { type: Date },
   dueDate: { type: Date, required: true },
   priority: { type: String, enum: ["Low", "Medium", "High"], default: "Medium" },
-  status: { type: String, enum: ["Pending", "In Progress", "Review", "Completed"], default: "Pending" }
+  status: { type: String, enum: ["Todo", "Pending", "In Progress", "Review", "Completed"], default: "Todo" }
 }, { timestamps: true });
 
 taskSchema.index({ assignee: 1, dueDate: 1 });
 taskSchema.index({ createdBy: 1, dueDate: 1 });
 
 module.exports = mongoose.model("Task", taskSchema);
+

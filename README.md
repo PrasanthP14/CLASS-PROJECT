@@ -9,6 +9,8 @@ TaskFlow is a MERN application for managing projects, team accounts, assignments
 3. In another terminal, run `npm install` from this directory, then `npm run dev`.
 4. Open the Vite URL (normally `http://localhost:5173`). The API listens on port `5001`.
 
+The frontend defaults to `http://localhost:5001` for the API. For a deployed frontend, configure `VITE_API_URL` to the backend's public origin in the frontend environment (for example, in the hosting provider's environment settings).
+
 Public registration always creates a `user` account. There is deliberately no public Admin registration. To provision an existing account, a trusted operator can run `npm run provision-admin` from `backend/` and confirm the exact account email. The script promotes only an active existing User, can explicitly normalize a case-mismatched legacy role, never creates a duplicate account, and requires trusted access to the configured MongoDB connection. Admin login additionally requires `ADMIN_KEY` in `backend/.env`; restart the backend after configuring it. Admins can create login-enabled team accounts from Team Management.
 
 ## Authentication and authorization

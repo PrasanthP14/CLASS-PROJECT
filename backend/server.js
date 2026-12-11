@@ -10,6 +10,7 @@ const userRoutes = require("./routes/userRoutes");
 const authRoutes = require("./routes/authRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const teamRoutes = require("./routes/teamRoutes");
+const teamWorkspaceRoutes = require("./routes/teamWorkspaceRoutes");
 const projectRoutes = require("./routes/projectRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
@@ -19,8 +20,6 @@ const authLimiter = limiter.authLimiter;
 const errormiddleware = require("./middleware/errorhandlingmiddleware");
 
 const app = express();
-
-connectDB();
 
 const allowedorigins = ["http://localhost:5173","https://fsd-mern-indol.vercel.app"];
 
@@ -48,12 +47,23 @@ app.use("/api/users",userRoutes);
 app.use("/api/auth",authRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/team", teamRoutes);
+app.use("/api/teams", teamWorkspaceRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/notifications", notificationRoutes);
 
 app.use(errormiddleware);
 
-app.listen(5001, () => {
-    console.log("Server is running on port 5001");
-});
+const startServer = async () => {
+    try {
+        await connectDB();
+        app.listen(5001, () => {
+            console.log("Server is running on port 5001");
+        });
+    } catch (error) {
+        console.error(`Server startup failed (${error.name}): MongoDB connection could not be established. Check backend configuration and database availability.`);
+        process.exitCode = 1;
+    }
+};
+
+startServer();

@@ -18,7 +18,14 @@ function Register() {
       await API.post("/api/auth/register", data);
       navigate("/login", { replace: true });
     } catch (error) {
-      setSubmitError(error.response?.data?.message || "Unable to create your account.");
+      const message = error.response?.data?.message;
+      if (message) {
+        setSubmitError(message);
+      } else if (error.code === "ERR_NETWORK") {
+        setSubmitError("Cannot reach the TaskFlow API. Start the backend or check the API URL and CORS settings.");
+      } else {
+        setSubmitError("Registration could not be completed. Please try again.");
+      }
     }
   };
 

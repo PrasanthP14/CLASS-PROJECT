@@ -6,6 +6,7 @@ const projectSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   description: { type: String, trim: true, default: "", maxlength: 2000 },
   manager: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  team: { type: mongoose.Schema.Types.ObjectId, ref: "Team", default: null, index: true },
   teamMembers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   startDate: { type: Date, required: true },
   endDate: { type: Date, required: true },

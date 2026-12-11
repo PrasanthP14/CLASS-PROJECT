@@ -10,6 +10,7 @@ function Dashboard() {
   const location = useLocation();
   const navigate = useNavigate();
   const [summary, setSummary] = useState(null);
+  const [teams, setTeams] = useState([]);
   const [error, setError] = useState("");
   const [success] = useState(() => location.state?.successMessage || "");
 
@@ -25,6 +26,18 @@ function Dashboard() {
       .then(response => setSummary(response.data.data))
       .catch(requestError => {
         if (requestError.code !== "ERR_CANCELED") setError(requestError.response?.data?.message || "Unable to load your dashboard.");
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    API.get("/api/teams", { ...authConfig(), signal: controller.signal })
+      .then(response => setTeams(response.data.data))
+      .catch(requestError => {
+        if (requestError.code !== "ERR_CANCELED") {
+          setError(requestError.response?.data?.message || "Unable to load your teams.");
+        }
       });
     return () => controller.abort();
   }, []);
@@ -66,6 +79,13 @@ function Dashboard() {
                 </article>)}
               </div>
             ) : <p className="text-sm text-slate-500">No projects have been assigned to you.</p>}
+          </section>
+          <section className={`${card} mb-6`}>
+            <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">My Teams</h2><Link to="/teams" className="text-sm font-semibold text-indigo-700">View all</Link></div>
+            {teams.length ? <div className="grid gap-3 md:grid-cols-2">{teams.slice(0, 4).map(team => <Link key={team._id} to={`/teams/${team._id}`} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 p-4 hover:border-indigo-200">
+              <div><p className="font-semibold">{team.name}</p><p className="mt-1 text-xs text-slate-500">{team.members?.length || 0} members · Leader: {team.leader?.name || "—"}</p></div>
+              <span className="text-sm font-semibold text-indigo-700">Open →</span>
+            </Link>)}</div> : <p className="text-sm text-slate-500">You have not been added to a team yet.</p>}
           </section>
           <section className={`${card} mb-6`}>
             <div className="mb-4 flex items-center justify-between">
