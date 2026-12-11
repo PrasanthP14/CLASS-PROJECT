@@ -9,10 +9,10 @@ const {
 } = require("../controller/authController");
 const authmiddleware = require("../middleware/authmiddleware");
 
-// Register new user
+
 router.post("/register", registerUser);
 
-// Login existing user
+
 router.post("/login", loginUser);
 router.get("/me", authmiddleware, getCurrentUser);
 
